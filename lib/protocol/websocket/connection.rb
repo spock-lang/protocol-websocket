@@ -124,7 +124,11 @@ module Protocol
 				
 				frame = @framer.read_frame
 				
-				unless (frame.flags & @reserved).zero?
+				if frame.control? || frame.is_a?(ContinuationFrame)
+					unless (frame.flags & Frame::RESERVED).zero?
+						raise ProtocolError, "Received control or continuation frame with reserved flags set!"
+					end
+				elsif !(frame.flags & @reserved).zero?
 					raise ProtocolError, "Received frame with reserved flags set!"
 				end
 				
