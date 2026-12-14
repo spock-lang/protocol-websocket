@@ -26,7 +26,7 @@ module Protocol
 		}.freeze
 		
 		# The maximum allowed frame size in bytes.
-		MAXIMUM_ALLOWED_FRAME_SIZE = 2**63
+		MAXIMUM_ALLOWED_FRAME_SIZE = (2**63) - 1
 		
 		# Wraps an underlying {Async::IO::Stream} for reading and writing binary data into structured frames.
 		class Framer
@@ -83,24 +83,29 @@ module Protocol
 				
 				if length == 126
 					if mask
-						buffer = @stream.read(6) or raise EOFError, "Could not read length and mask!"
+						buffer = @stream.read(6)
+						raise EOFError, "Could not read length and mask!" unless buffer && buffer.bytesize == 6
 						length = buffer.unpack1("n")
 						mask = buffer.byteslice(2, 4)
 					else
-						buffer = @stream.read(2) or raise EOFError, "Could not read length!"
+						buffer = @stream.read(2)
+						raise EOFError, "Could not read length!" unless buffer && buffer.bytesize == 2
 						length = buffer.unpack1("n")
 					end
 				elsif length == 127
 					if mask
-						buffer = @stream.read(12) or raise EOFError, "Could not read length and mask!"
+						buffer = @stream.read(12)
+						raise EOFError, "Could not read length and mask!" unless buffer && buffer.bytesize == 12
 						length = buffer.unpack1("Q>")
 						mask = buffer.byteslice(8, 4)
 					else
-						buffer = @stream.read(8) or raise EOFError, "Could not read length!"
+						buffer = @stream.read(8)
+						raise EOFError, "Could not read length!" unless buffer && buffer.bytesize == 8
 						length = buffer.unpack1("Q>")
 					end
 				elsif mask
-					mask = @stream.read(4) or raise EOFError, "Could not read mask!"
+					mask = @stream.read(4)
+					raise EOFError, "Could not read mask!" unless mask && mask.bytesize == 4
 				end
 				
 				if length > maximum_frame_size
